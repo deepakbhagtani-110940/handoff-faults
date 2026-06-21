@@ -1,0 +1,78 @@
+# Example ACT Contract: Log Collection Script → Regression Analyser Agent
+# This contract catches the Semantic Sufficiency Fault described in the paper (Phase 1)
+# where missing beforeAll logs caused systematic misclassification of infra failures.
+
+contract:
+  producer: "log-collection-script"
+  consumer: "regression-analyser-agent"
+  version: "2.1.0"
+  description: >
+    Ensures the log collection script passes all context required by the
+    regression analyser to correctly distinguish infra failures from test-code failures.
+
+schema_contract:
+  type: object
+  required: ["test_records", "before_all_logs", "sdk_context"]
+  properties:
+    test_records:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        required: ["id", "status", "error_message"]
+    before_all_logs:
+      type: array
+      description: >
+        Setup log entries from beforeAll hooks. Required for infra vs code failure
+        classification. Absence causes systematic misclassification (SSF).
+    sdk_context:
+      type: object
+      required: ["cli_flows", "error_patterns"]
+      description: "SDK CLI flow context required for error pattern matching"
+    builds:
+      type: array
+      items:
+        type: object
+        required: ["id", "trigger_type"]
+
+semantic_predicates:
+  - name: "before_all_logs_populated"
+    check: "len(output['before_all_logs']) > 0"
+    severity: "critical"
+    rationale: >
+      Absence of setup logs causes the analyser to misclassify infrastructure
+      failures as test-code failures. This was the root cause of the Phase 1
+      SSF fault in our production study.
+
+  - name: "sdk_context_has_cli_flows"
+    check: "len(output['sdk_context']['cli_flows']) > 0"
+    severity: "critical"
+    rationale: "Analyser requires CLI flow context for accurate error pattern matching"
+
+  - name: "test_records_have_error_messages"
+    check: "all(r.get('error_message') for r in output['test_records'] if r['status'] == 'failed')"
+    severity: "warning"
+    rationale: "Failed records without error messages produce shallow analysis"
+
+capacity_limits:
+  max_test_records: 120
+  max_tokens: 12000
+  rationale: >
+    Records > 120 trigger the test-listing-spec path instead of UE bucketing.
+    Exceeding max_tokens causes silent context truncation.
+
+context_assertions:
+  - name: "builds_are_automated"
+    check: "all(b['trigger_type'] == 'automated' for b in output.get('builds', []))"
+    severity: "blocking"
+    rationale: >
+      Manual builds have different QG eligibility rules and must not enter
+      the automated bucketing path. This was the root cause of the Phase 2
+      APF fault (incorrect bucketing of manual builds).
+
+  - name: "no_duplicate_reruns"
+    check: "len(set(r['id'] for r in output['test_records'])) == len(output['test_records'])"
+    severity: "warning"
+    rationale: >
+      Duplicate rerun records cause the analyser to double-count failures.
+      Root cause of the Phase 2 TSF fault.

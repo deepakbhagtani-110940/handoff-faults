@@ -1,0 +1,92 @@
+# ACT Contract Schema v1.0
+# Meta-schema defining the structure of all ACT contract files.
+
+$schema: "http://json-schema.org/draft-07/schema"
+title: "ACT Contract Specification"
+description: "Schema for Agent Contract Test (ACT) contract files"
+
+type: object
+required: ["contract", "schema_contract"]
+
+properties:
+
+  contract:
+    type: object
+    required: ["producer", "consumer", "version"]
+    properties:
+      producer:
+        type: string
+        description: "Identifier of the producing agent or script"
+      consumer:
+        type: string
+        description: "Identifier of the consuming agent"
+      version:
+        type: string
+        description: "Semantic version of this contract"
+      description:
+        type: string
+        description: "Human-readable purpose of this contract"
+
+  schema_contract:
+    type: object
+    description: >
+      JSON Schema document defining the structural requirements of the
+      producer's output as seen by the consumer. Consumer-defined: describes
+      what the consumer needs, not what the producer promises.
+
+  semantic_predicates:
+    type: array
+    description: >
+      Content-level checks over the producer's output. Each predicate is
+      a Python expression evaluated with 'output' bound to the producer's
+      parsed output object.
+    items:
+      type: object
+      required: ["name", "check", "severity"]
+      properties:
+        name:
+          type: string
+        check:
+          type: string
+          description: "Python expression returning bool. 'output' is the producer's output."
+        severity:
+          type: string
+          enum: ["critical", "warning", "info"]
+          description: "critical = block consumer invocation; warning = log only"
+        rationale:
+          type: string
+          description: "Why this predicate is required (for documentation)"
+
+  capacity_limits:
+    type: object
+    description: "Maximum input volumes the consumer can process"
+    properties:
+      max_tokens:
+        type: integer
+      max_records:
+        type: integer
+      max_items:
+        type: integer
+      rationale:
+        type: string
+
+  context_assertions:
+    type: array
+    description: >
+      Preconditions on external state referenced by the producer's output.
+      Each assertion validates that assumptions embedded in the output hold
+      at consumer invocation time.
+    items:
+      type: object
+      required: ["name", "check", "severity"]
+      properties:
+        name:
+          type: string
+        check:
+          type: string
+          description: "Python expression. 'output' is the producer's output."
+        severity:
+          type: string
+          enum: ["blocking", "warning"]
+        rationale:
+          type: string

@@ -1,0 +1,23 @@
+phase,fault_type,secondary_type,description,fix_description,act_preventable,act_check_type
+1,SSF,,Log collection script omitted setup (beforeAll) log entries passed to analysis agent. Analysis agent misclassified infrastructure failures as test-code failures.,Added beforeAll log entries to collection script output contract,Y,semantic
+1,SSF,,SDK CLI flow context not passed to analysis agent. Error pattern matching produced generic classifications.,Added sdk_context field to collection script output contract,Y,semantic
+1,SSF,,Skills file structure caused analysis agent to receive fragmented context. Agent operated on incomplete information.,Reorganized and divided skills reference files for structured context passing,Y,semantic
+1,APF,,Data collection layer assumed specific data source for build metrics. Source had been migrated; agent received stale data.,Updated data source reference in collection contract,Y,context
+2,SCF,,Attribution agent updated to include owner field in output. Downstream report agent expected original schema; silently omitted attribution column.,Added owner field to downstream agent input schema contract,Y,schema
+2,SSF,APF,VRT test analyzer received error bucket without network/console log entries. Concluded UI-only issue from incomplete data.,Added network log entries to required fields in bucketing agent output contract,Y,semantic
+2,APF,,PR attribution agent assigned all dashboard test failures to single feature owner when PR touched shared components. Report agent propagated without validation.,Added constraint limiting attribution scope per component surface,N,
+2,APF,,Data collection skill pointed to deprecated data source after backend migration. Produced stale metrics.,Updated context assertion to validate data source availability,Y,context
+2,APF,,Bucketing agent received manually-triggered builds mixed with automated builds. Applied automated QG eligibility rules to all builds.,Added context assertion verifying all builds are automated before bucketing,Y,context
+2,TSF,,Test records passed to bucketing agent included rerun records without deduplication. Analysis agent double-counted failures.,Added context assertion checking for duplicate record IDs,Y,context
+2,SSF,,Analysis agent received error bucket description without corresponding HTTP timeline entries. Classified errors without API context.,Added HTTP timeline to semantic predicate requirements,Y,semantic
+2,APF,,Owner attribution used SPOC feature-area mapping rather than actual PR diff scope. Over-attributed failures to area owners.,No ACT fix — requires reasoning about attribution correctness,N,
+3,SOF,,Multiple concurrent regression runs submitted simultaneously. Consolidation agent applied per-run logic producing duplicate report entries.,Added capacity limit and deduplication assertion to consolidation contract,Y,capacity
+3,SCF,,User info field missing from attribution output. Downstream report agent silently produced reports without user attribution.,Added user_info to schema contract required fields,Y,schema
+3,APF,,Build bucketing included child builds that should have been filtered. Parent/child relationship assumption not validated.,Added context assertion for build parent-child relationship,Y,context
+3,APF,,QG-ineligible builds included in eligible bucket. Eligibility check assumed all builds were QG-eligible.,Added context assertion for QG eligibility flag,N,
+4,SCF,,Regression type column missing from bucketing output. Report generation silently omitted regression type from summary.,Added regression_type to schema contract required fields,Y,schema
+4,SOF,,VRT and Common builds added to scope without corresponding capacity adjustment. Agent received oversized input.,Updated capacity_limits in contract to reflect expanded scope,Y,capacity
+4,SSF,,PR attribution matched diffs using failure stacktraces rather than feature/spec names. Low precision for generic stacktraces.,Updated semantic predicate to require feature/spec name matching capability,Y,semantic
+4,APF,,Culprit PR attribution embedded incorrect thread/entry references. Downstream report agent propagated stale references.,Context assertion to validate PR reference validity added,Y,context
+4,APF,,PR attribution scope too broad across multiple pipeline stages. Downstream agent received ambiguous attribution context.,No ACT fix — requires cross-stage reasoning about attribution confidence,N,
+1,UNCLASSIFIED,,LLM-generated analysis produced inconsistent conclusions across identical inputs. Within-agent non-determinism not a boundary fault.,Added deterministic scripting layer before LLM invocation to normalize inputs,N,
